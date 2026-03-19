@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Vision Pro | Tarvin Kagiri</title>
+    <script src="https://cdn.jsdelivr.net/npm/ml5@0.12.2/dist/ml5.min.js"></script>
+    <style>
+        :root { --neon-green: #00ff88; --dark-bg: #121212; --glass: rgba(255, 255, 255, 0.05); }
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background: var(--dark-bg); color: white; margin: 0; 
+            display: flex; flex-direction: column; min-height: 100vh;
+        }
+        .app-container { flex: 1; width: 100%; max-width: 500px; padding: 20px; margin: auto; box-sizing: border-box; }
+        
+        .video-wrapper { 
+            position: relative; width: 100%; border-radius: 24px; 
+            overflow: hidden; border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+        }
+        video { width: 100%; display: block; }
+
+        .hud {
+            background: var(--glass); backdrop-filter: blur(15px);
+            margin-top: -30px; position: relative; z-index: 10;
+            padding: 25px; border-radius: 24px;
+            border: 1px solid rgba(255,255,255,0.1); text-align: center;
+        }
+        #main-result { 
+            font-size: 1.6rem; font-weight: 900; color: var(--neon-green); 
+            text-transform: uppercase; margin: 10px 0;
+        }
+
+        .btn-group { margin-top: 20px; display: flex; gap: 10px; flex-direction: column; }
+        .btn {
+            border: none; padding: 15px; border-radius: 12px; 
+            font-weight: bold; cursor: pointer; transition: 0.2s;
+        }
+        .start-btn { background: var(--neon-green); color: black; width: 100%; }
+        .share-btn { background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.2); }
+        
+        footer { padding: 20px; font-size: 0.8rem; color: #666; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="video-wrapper">
+            <video id="webcam" autoplay playsinline muted></video>
+        </div>
+
+        <div class="hud">
+            <h1 id="main-result">LOADING AI...</h1>
+            <p id="confidence" style="font-size: 0.7rem; color: #888;">0% ACCURACY</p>
+            
+            <div class="btn-group">
+                <button class="btn start-btn" id="activate">ENABLE VOICE</button>
+                <button class="btn share-btn" id="share">SHARE APP</button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        Developed by <strong>Tarvin Kagiri</strong><br>
+        &copy; 2026 AI Vision Project
+    </footer>
+
+    <script>
+        const video = document.getElementById('webcam');
+        const mainResult = document.getElementById('main-result');
+        const confText = document.getElementById('confidence');
+        const btnActivate = document.getElementById('activate');
+        const btnShare = document.getElementById('share');
+        
+        let classifier;
+        let voiceEnabled = false;
+
+        // Share functionality
+        btnShare.onclick = async () => {
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: 'AI Vision Pro',
+                        text: 'Check out this AI I built! It identifies objects in real-time.',
+                        url: window.location.href
+                    });
+                } catch (err) { console.log("Share failed: " + err); }
+            } else {
+                alert("Sharing is not supported on this browser.");
+            }
+        };
+
+        btnActivate.onclick = () => {
+            voiceEnabled = true;
+            btnActivate.innerText = "VOICE ACTIVE";
+            btnActivate.style.background = "#333";
+            btnActivate.style.color = "#888";
+        };
+
+        async function init() {
+            classifier = await ml5.imageClassifier('MobileNet');
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: "environment" }
+            });
+            video.srcObject = stream;
+            mainResult.innerText = "READY";
+            loop();
+        }
+
+        function loop() {
+            classifier.classify(video, (err, res) => {
+                if (!err && res.length > 0) {
+                    const name = res[0].label.split(',')[0];
+                    const prob = (res[0].confidence * 100).toFixed(0);
+                    mainResult.innerText = name;
+                    confText.innerText = prob + "% ACCURACY";
+                    
+                    if (voiceEnabled && prob > 80) {
+                        const msg = new SpeechSynthesisUtterance("I see " + name);
+                        window.speechSynthesis.speak(msg);
+                    }
+                }
+                loop();
+            });
+        }
+        init();
+    </script>
+</body>
+</html>
